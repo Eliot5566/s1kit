@@ -1,5 +1,7 @@
 from pathlib import Path
 
+import pytest
+
 from s1kit import cli, runner, suite
 from s1kit.providers import KeywordProvider
 
@@ -51,3 +53,26 @@ def test_concurrency_keeps_suite_order(tmp_path):
     parallel = runner.run(s, providers, concurrency=8)
     key = lambda r: (r.provider, r.case, r.question, r.label, r.correct)  # noqa: E731
     assert [key(r) for r in parallel] == [key(r) for r in serial]
+
+
+
+@pytest.mark.parametrize(("question", "expected", "diagnostic"), [
+    ("type: score", "0", "question 'team': score criteria must be a non-empty list"),
+    ("type: ranking", "billing", "question 'team': unknown question type"),
+    ("type: choice, criteria: [billing, tech]", "returns", "case 1: invalid choice for 'team'"),
+    ("type: score, criteria: [calm, upset]", "2", "case 1: invalid score for 'team'"),
+    ("type: noul", "maybe", "case 1: invalid noul answer for 'team'"),
+])
+def test_invalid_suite_exits_before_writing_results(tmp_path, capsys, question, expected, diagnostic):
+    path = tmp_path / "invalid.yaml"
+    output = tmp_path / "results.jsonl"
+    path.write_text(
+        f"questions: {{team: {{{question}}}}}\ncases: [{{state: test, expect: {{team: {expected}}}}}]\n",
+        encoding="utf-8",
+    )
+
+    assert cli.main(["test", str(path), "--out", str(output)]) == 2
+    err = capsys.readouterr().err
+    assert f"{path}: {diagnostic}" in err
+    assert "Traceback" not in err
+    assert not output.exists()

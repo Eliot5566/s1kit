@@ -32,7 +32,11 @@ def cmd_test(args):
         hint = "; run `s1kit init` to create one" if args.suite == DEFAULT_SUITE else ""
         print(f"no suite at {args.suite}{hint}", file=sys.stderr)
         return 2
-    s = suite.load(args.suite)
+    try:
+        s = suite.load(args.suite)
+    except suite.SuiteError as error:
+        print(error, file=sys.stderr)
+        return 2
     providers = [p for p in s.providers if not args.only or p.name in args.only]
     if not providers:
         print(f"no provider named {', '.join(args.only)} in {args.suite}", file=sys.stderr)
