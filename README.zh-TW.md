@@ -28,6 +28,18 @@ s1kit calibrate results.jsonl --target 0.95
 - HTTP 模型遇到 429、5xx 或連線中斷會自動重試；伺服器沒開會立刻提示，不會卡住。
 - `--fail-under 0.9`：準確率低於 90% 時回傳失敗，適合放進 CI。
 
+## 匯出 Markdown 表格
+
+`s1kit test` 和 `s1kit report` 預設使用 `--format text`。加上 `--format markdown`
+後，標準輸出（stdout）只包含表格，方便貼到 PR 或寫入 GitHub Actions 工作摘要。
+各模型的整體準確率、儲存提示與準確率警告則送到標準錯誤（stderr），
+不影響結果檔或 `--fail-under` 的結束代碼。
+
+```bash
+s1kit test --format markdown > comparison.md
+s1kit report results.jsonl --format markdown >> "$GITHUB_STEP_SUMMARY"  # 在 GitHub Actions 中執行
+```
+
 ## 放進 GitHub Actions
 
 ```yaml
