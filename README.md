@@ -149,6 +149,16 @@ If a provider fails, the router moves on to the next one.
 | `s1kit report RESULTS` | Print the comparison again from a results file |
 | `s1kit calibrate RESULTS [--target 0.95]` | Write `thresholds.yaml` with one cutoff per provider and question |
 
+Both `s1kit test` and `s1kit report` default to `--format text`. Use
+`--format markdown` to send just the table to stdout. Provider totals, save
+notices and accuracy warnings go to stderr, so you can redirect the table
+without changing the results file or the `--fail-under` exit code.
+
+```bash
+s1kit test --format markdown > comparison.md
+s1kit report results.jsonl --format markdown >> "$GITHUB_STEP_SUMMARY"  # in GitHub Actions
+```
+
 ## Compatibility
 
 The HTTP provider is tested against a local server that answers exactly like
@@ -160,7 +170,7 @@ please [open an issue](https://github.com/Eliot5566/s1kit/issues) with a sample 
 
 ## Roadmap
 
-- Markdown and JUnit reports, so results show up in pull requests ([#3](https://github.com/Eliot5566/s1kit/issues/3), [#4](https://github.com/Eliot5566/s1kit/issues/4))
+- JUnit reports, so results show up in pull requests ([#4](https://github.com/Eliot5566/s1kit/issues/4))
 - Response cache, so reruns cost nothing ([#8](https://github.com/Eliot5566/s1kit/issues/8))
 - Recipes for more servers and ready-made suites for real tasks ([#5](https://github.com/Eliot5566/s1kit/issues/5), [#6](https://github.com/Eliot5566/s1kit/issues/6))
 - pytest plugin, TypeScript package, LangChain and n8n integrations

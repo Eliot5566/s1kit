@@ -27,6 +27,16 @@ def cmd_init(args):
     return 0
 
 
+def _print_report(records, output_format):
+    """Print the table and keep plain-text notes out of redirected Markdown."""
+    markdown = output_format == "markdown"
+    render = report.render_markdown if markdown else report.render
+    print(render(report.summarize(records)))
+    notes = sys.stderr if markdown else sys.stdout
+    print(f"\n{report.overall(records)}", file=notes)
+    return notes
+
+
 def cmd_test(args):
     if not os.path.exists(args.suite):
         hint = "; run `s1kit init` to create one" if args.suite == DEFAULT_SUITE else ""
@@ -43,20 +53,18 @@ def cmd_test(args):
         return 2
     records = runner.run(s, providers, concurrency=args.concurrency)
     runner.save(records, args.out)
-    print(report.render(report.summarize(records)))
-    print(f"\n{report.overall(records)}\n{len(records)} decisions saved to {args.out}")
+    notes = _print_report(records, args.format)
+    print(f"{len(records)} decisions saved to {args.out}", file=notes)
     if args.fail_under is not None and records:
         accuracy = sum(r.correct for r in records) / len(records)
         if accuracy < args.fail_under:
-            print(f"accuracy {accuracy:.1%} is below --fail-under {args.fail_under:.1%}")
+            print(f"accuracy {accuracy:.1%} is below --fail-under {args.fail_under:.1%}", file=notes)
             return 1
     return 0
 
 
 def cmd_report(args):
-    records = runner.load(args.results)
-    print(report.render(report.summarize(records)))
-    print(f"\n{report.overall(records)}")
+    _print_report(runner.load(args.results), args.format)
     return 0
 
 
@@ -97,6 +105,10 @@ def build_parser():
     rep = sub.add_parser("report", help="summarize a results file")
     rep.add_argument("results")
     rep.set_defaults(func=cmd_report)
+
+    for command in (test, rep):
+        command.add_argument("--format", choices=("text", "markdown"), default="text",
+                             help="comparison table format (default text)")
 
     cal = sub.add_parser("calibrate", help="pick confidence cutoffs from a results file")
     cal.add_argument("results")

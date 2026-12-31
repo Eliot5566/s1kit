@@ -1,5 +1,7 @@
 """Side-by-side summary of a run: accuracy and latency per provider and question."""
 
+import html
+import re
 from collections import defaultdict
 
 
@@ -34,6 +36,27 @@ def render(rows):
         lines.append(
             f"{r['provider']:<16} {r['question']:<16} {r['n']:>4} {r['accuracy']:>9.1%} "
             f"{r['errors']:>6} {r['p50_ms']:>8.1f} {r['p95_ms']:>8.1f}"
+        )
+    return "\n".join(lines)
+
+
+def _markdown_cell(value):
+    """Keep labels literal and on a single table row."""
+    text = html.escape(str(value), quote=False)
+    text = re.sub(r"([\\|`*_\[\]~])", r"\\\1", text)
+    return re.sub(r"\r\n?|\n", "<br>", text)
+
+
+def render_markdown(rows):
+    """Render the same columns and precision as render() for GitHub Markdown."""
+    lines = [
+        "| provider | question | n | accuracy | errors | p50 ms | p95 ms |",
+        "| --- | --- | ---: | ---: | ---: | ---: | ---: |",
+    ]
+    for r in rows:
+        lines.append(
+            f"| {_markdown_cell(r['provider'])} | {_markdown_cell(r['question'])} | {r['n']} | "
+            f"{r['accuracy']:.1%} | {r['errors']} | {r['p50_ms']:.1f} | {r['p95_ms']:.1f} |"
         )
     return "\n".join(lines)
 
